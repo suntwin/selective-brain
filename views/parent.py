@@ -22,8 +22,12 @@ def render():
         bits = ([f"✅ {len(pend)} routine block(s) to confirm"] if pend else []) + \
                ([f"🎁 {len(asks)} reward swap(s) to hand over"] if asks else [])
         banner.info(" · ".join(bits) + " → open the 🗓️ Routine & rewards tab.")
-    t1, tr, tm, tt, t2, t3, t4 = st.tabs(["📈 This week", "🗓️ Routine & rewards", "🗺️ Mistake Map", "📝 Test Reviews",
-                                          "🪄 Publish a drill", "📤 Export to vault", "⚙️ Settings"])
+    t1, tr, tv, tm, tt, t2, t3, t4 = st.tabs(["📈 This week", "🗓️ Routine & rewards", "📖 Vocab", "🗺️ Mistake Map",
+                                              "📝 Test Reviews", "🪄 Publish a drill", "📤 Export to vault",
+                                              "⚙️ Settings"])
+    with tv:
+        from views import vocab
+        vocab.render_parent(kid)
     with tr:
         from views import routine
         routine.render_parent(kid)
@@ -260,7 +264,7 @@ def _reset(kid):
             st.rerun()
     with c2:
         st.markdown("**Start completely fresh**")
-        st.caption("Wipes ALL her attempts, answers, test reviews, notebook cards, XP, badges, check-ins, routine "
+        st.caption("Wipes ALL her attempts, answers, test reviews, word progress, notebook cards, XP, badges, check-ins, routine "
                    "ticks and reward swaps. Drills, her timetable and the shop stay.")
         word = st.text_input("Type RESET to confirm", key="reset_word")
         if st.button("Wipe everything", disabled=word.strip() != "RESET", use_container_width=True):
@@ -268,7 +272,8 @@ def _reset(kid):
                 s.delete("answers", {"attempt_id": a["id"]})
             for t in ("attempts", "notebook", "xp_events", "badges", "checkins"):
                 s.delete(t, {"user_id": uid})
-            for t in ("test_mistakes", "tests", "routine_logs", "redemptions"):  # skip quietly if 005/006 aren't run
+            for t in ("test_mistakes", "tests", "routine_logs", "redemptions", "vocab_progress",
+                      "vocab_reviews"):  # skip quietly if 005/006/007 aren't run
                 try:
                     s.delete(t, {"user_id": uid})
                 except Exception:

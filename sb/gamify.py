@@ -30,6 +30,12 @@ XP = {
     "redo_right": 6,       # redid a test question fresh, right
     "redo_fixed": 10,      # second clean redo → fixed for good
     "redo_try": 2,         # redid it, still tricky
+    "vocab_new": 2,        # Vocab: met a new word and got the first check right
+    "vocab_review": 1,     # Vocab: remembered a word in a review
+    "vocab_spell": 2,      # Vocab: spelled a word from its meaning
+    "vocab_practice": 1,   # Vocab: right in the wrap-up / a retry
+    "vocab_day": 10,       # Vocab: finished today's words
+    "vocab_test": 20,      # Vocab: weekly word test (+1 per right answer)
 }
 
 # ---------------------------------------------------------------- levels
@@ -144,6 +150,11 @@ BADGES = {
     "routine_week":  ("🏰", "Whole Week Hero", "Finished every block of a whole routine week"),
     "bookworm":      ("🐛", "Bookworm", "Got your first book from the Reward Shop"),
     "bookworm_5":    ("📚", "Library Legend", "Five books earned from the Reward Shop"),
+    "vocab_100":     ("📖", "Word Collector", "100 words past their first review"),
+    "vocab_500":     ("🪄", "Word Wizard", "500 words past their first review"),
+    "vocab_master_100": ("🏅", "Lexicon Legend", "100 words mastered"),
+    "vocab_streak_7": ("🔤", "Word Streak", "Did your words 7 days in a row"),
+    "vocab_streak_30": ("🌟", "Word Marathon", "Did your words 30 days in a row"),
 }
 
 
@@ -194,6 +205,16 @@ def earned_badges(ctx: dict) -> set[str]:
         got.add("bookworm")
     if ctx.get("books_got", 0) >= 5:
         got.add("bookworm_5")
+    if ctx.get("vocab_learned", 0) >= 100:
+        got.add("vocab_100")
+    if ctx.get("vocab_learned", 0) >= 500:
+        got.add("vocab_500")
+    if ctx.get("vocab_mastered", 0) >= 100:
+        got.add("vocab_master_100")
+    if ctx.get("vocab_streak", 0) >= 7:
+        got.add("vocab_streak_7")
+    if ctx.get("vocab_streak", 0) >= 30:
+        got.add("vocab_streak_30")
     return got
 
 

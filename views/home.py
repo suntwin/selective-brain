@@ -54,6 +54,8 @@ def render():
         else:
             _today_plan(ci, is_child, stk)
     with right:
+        from views import vocab as _vb
+        _vb.home_card(kid, is_child)
         from views import routine as _rt
         _rt.home_card(kid, is_child)
         tip = TIPS[g.today().toordinal() % len(TIPS)]

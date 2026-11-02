@@ -167,6 +167,20 @@ Her weekly timetable (worked out with Mum on paper) lives in the app, earns XP, 
 - **One-time setup:** run `supabase/006_routine_rewards.sql` in Supabase → SQL Editor. It adds `profiles.reward_goal`, the tables `routine_blocks`, `routine_logs`, `rewards`, `redemptions`, `book_wishlist`, a policy that lets a parent pay XP into her `xp_events`, and loads her paper timetable + the starter shop. Mum can use Papa's login, or get her own parent login (add the auth user, then a `profiles` row with role `parent` in the same family).
 - **Code:** `sb/routine.py`, `views/routine.py`, `views/shop.py`; test `tools/e2e_routine.py`.
 
+## Word Power: vocabulary (added 2026-11-02)
+
+Sidebar → 📖 **Word Power** (Papa: 📖 Her Words, plus Parent Hub → 📖 Vocab). This is the teacher's list (Masterclass Tuition, 1,200 entries: 1,196 words after merging 4 duplicates), learned **15 new words a day, every day**, with spaced reviews that get harder each time.
+
+- **Word bank:** `vocab/vocab_bank_2026-11-02.json` (kind `vocab_bank`). Claude checked every definition (77 corrected from the PDF, each with a `fix_note`) and added part of speech, an original example sentence, synonyms, antonyms, a memory hook, a word that's easily confused with it, and a priority (1 = likely in SEHS reading/verbal, 3 = rare). Words are ordered by priority with the letters mixed. The 8 words not suitable for her age come last, with neutral definitions.
+- **Loading:** after running the SQL, open Parent Hub → 📖 Vocab and click **Load the word list**. Reloading or uploading a new bank keeps her progress.
+- **Daily session (about 10–15 min):** reviews due today first, then 15 new words (a learning card, then a quick check), then a wrap-up on today's words. A wrong answer comes back once at the end. New words drop to 10 when 40+ reviews are due, and to 5 when 60+ are due.
+- **Stages:** 1 meaning (next day) → 2 pick the word (3 days) → 3 fill the gap in a sentence (7) → 4 synonym or opposite (14) → 5 spell it from the meaning (30) → 6 mastered (60, then 90). A wrong answer sends the word back to stage 1. 3 slips = 🧩 tricky word, which prompts her to write her own sentence and save it to the notebook.
+- **🏆 Weekly test:** 20 questions in mixed styles (this week's words plus older ones), no hints until the end. Opens every 7 days once she has met 20 words.
+- **📚 My words:** browse by Tricky / Learning / Strong / Mastered / Coming up, search, and make notebook cards.
+- **XP:** new word 2, review 1, spelling 2, wrap-up/retry 1, today's words done 10, weekly test 20 (+1 per right answer). Badges: 📖 Word Collector (100), 🪄 Word Wizard (500), 🏅 Lexicon Legend (100 mastered), 🔤 Word Streak (7 days), 🌟 Word Marathon (30 days).
+- **Parent Hub → 📖 Vocab:** words met, mastered, tricky, 7-day accuracy, word streak, projected finish date, the last 14 days, tricky words, where she slips, and settings (new words per day, 5–25; reload/upload the bank).
+- **One-time setup:** run `supabase/007_vocab.sql` (tables `vocab_words`, `vocab_progress`, `vocab_reviews`; also appended to `schema.sql`). Code: `sb/vocab.py` (engine), `views/vocab.py` (pages). `sb/store.py` gained `select_all` (paged, because Supabase returns 1,000 rows max), `upsert_many` and a `gte` filter.
+
 ## Where things live
 | | |
 |---|---|

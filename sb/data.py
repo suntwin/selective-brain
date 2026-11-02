@@ -254,10 +254,11 @@ def stats(uid=None):
     recall_got = sum(1 for e in xp_events(uid) if e["reason"] == "Remembered a card")
     from . import testlog          # Test Review (paper tests); empty until 005_test_review.sql is run
     from . import routine          # Routine & Reward Shop; empty until 006_routine_rewards.sql is run
+    from . import vocab            # Vocabulary; empty until 007_vocab.sql is run
     return {"attempts": a, "checkins": c, "answers": ans, "notebook": nb, "xp": xp,
             "level": g.level_for(xp), "streak": s, "recall_got": recall_got,
             "tests": testlog.safe_tests(uid), "test_mistakes": testlog.safe_mistakes(uid),
-            **routine.safe_stats(uid)}
+            **routine.safe_stats(uid), **vocab.safe_stats(uid)}
 
 
 def award_badges(ctx) -> list[str]:
