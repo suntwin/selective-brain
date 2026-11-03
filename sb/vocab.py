@@ -435,6 +435,27 @@ def finish_test(n_right: int, n: int):
 
 
 # ---------------------------------------------------------------- notebook
+def reset_progress(uid: str) -> list[str]:
+    """Parent: clear one child's Word Power progress (word list stays). Returns parts that couldn't be cleared."""
+    st_ = data.store()
+    skipped = []
+    _safe(st_.delete, "vocab_progress", {"user_id": uid})
+    _safe(st_.delete, "vocab_reviews", {"user_id": uid})
+    try:    # needs 002_parent_reset.sql for a parent to delete her rows
+        for e in data.xp_events(uid):
+            if str(e.get("reason", "")).startswith("Vocab:"):
+                st_.delete("xp_events", {"id": e["id"]})
+        for c in data.notebook(uid):
+            if str(c.get("source") or "").startswith("vocab:"):
+                st_.delete("notebook", {"id": c["id"]})
+        for k in list(data.badges(uid)):
+            if k.startswith("vocab"):
+                st_.delete("badges", {"user_id": uid, "badge_key": k})
+    except Exception:
+        skipped.append("XP, notebook cards and badges (run supabase/002_parent_reset.sql to allow this)")
+    return skipped
+
+
 def make_card(w: dict, my_sentence: str = ""):
     data.store().insert("notebook", {
         "user_id": data.me()["id"], "kind": "pattern", "topic": "Verbal_Vocabulary",

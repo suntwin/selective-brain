@@ -92,14 +92,16 @@ def render():
 
 # ---------------------------------------------------------------------- ✨ today
 def _build_session(plan: dict, wm: dict) -> dict:
-    items = []
-    for wid in plan["due"]:
-        if wid in wm:
-            items.append({"kind": "review", "wid": wid, "mode": vb.mode_for(plan["prog"][wid], wm[wid])})
-    for wid in plan["new"]:
-        items.append({"kind": "learn", "wid": wid})
-        items.append({"kind": "check", "wid": wid, "mode": "meaning"})
-    if plan["new"]:
+    """Study all of today's new words on one page first, then one shuffled quiz (new-word checks mixed
+    with today's reviews), then a shuffled wrap-up in a different style. Wrong answers come back at the end."""
+    new = [wid for wid in plan["new"] if wid in wm]
+    items = [{"kind": "study", "wid": new[0], "wids": new}] if new else []
+    quiz = [{"kind": "review", "wid": wid, "mode": vb.mode_for(plan["prog"][wid], wm[wid])}
+            for wid in plan["due"] if wid in wm]
+    quiz += [{"kind": "check", "wid": wid, "mode": "meaning"} for wid in new]
+    vb._seed("quiz", g.today()).shuffle(quiz)
+    items += quiz
+    if new:
         wrap = list(plan["new"])
         vb._seed("wrap", g.today()).shuffle(wrap)
         items += [{"kind": "wrap", "wid": wid, "mode": "reverse"} for wid in wrap]
@@ -138,8 +140,8 @@ def _today(wm: dict, plan: dict):
                     f'Reviews first keeps your words strong 💪</div>')
         style.card(f'<div class="sb-title" style="font-size:1.35rem">Today\'s words</div>'
                    f'<div style="margin-top:6px;font-size:1.1rem">{" &nbsp;+&nbsp; ".join(bits)}</div>'
-                   f'<div class="sb-small" style="margin-top:4px">About {mins} minutes · reviews first, '
-                   f'then new words, then a quick wrap-up</div>{note}')
+                   f'<div class="sb-small" style="margin-top:4px">About {mins} minutes · study all your new words first, '
+                   f'then a shuffled quiz (mixed with your reviews), then a quick wrap-up</div>{note}')
         if st.button("Let's go! 🚀", use_container_width=True, key="vb_start"):
             st.session_state.vs = _build_session(plan, wm)
             st.rerun()
@@ -158,9 +160,12 @@ def _play(vs: dict, wm: dict, prog: dict):
         vs["i"] += 1
         st.rerun()
     step = {"review": "🔁 Review", "learn": "✨ New word", "check": "✨ Quick check", "wrap": "🎁 Wrap-up",
-            "retry": "🔄 One more try"}[it["kind"]]
+            "retry": "🔄 One more try", "study": "📚 Study time"}[it["kind"]]
     st.markdown(f'<div class="sb-small">{step} · {vs["i"] + 1} of {len(items)}</div>', unsafe_allow_html=True)
     st.markdown(style.bar(vs["i"] / max(1, len(items))), unsafe_allow_html=True)
+    if it["kind"] == "study":
+        _study(vs, wm, it)
+        return
     if it["kind"] == "learn":
         style.card(word_card(w))
         if st.button("Got it! Test me 👉", use_container_width=True, key=f"vb_learn_{vs['i']}"):
@@ -173,6 +178,29 @@ def _play(vs: dict, wm: dict, prog: dict):
         _ask(vs, it, w, q, prog)
     else:
         _feedback(vs, it, w, q, ans, prog)
+
+
+def _study(vs, wm, it):
+    """All of today's new words on one page: read, say, remember. Then the shuffled quiz."""
+    ws = [wm[x] for x in it.get("wids", []) if x in wm]
+    n = len(ws)
+    style.card(f'<div class="sb-title" style="font-size:1.4rem">📚 Study your {n} new word{"s" if n != 1 else ""}</div>'
+               f'<div style="margin-top:4px;font-weight:700">Read each word, its meaning and the example. '
+               f'Say them out loud. When you think you know them all, start the quiz. '
+               f'The questions come in a <b>random order</b>, mixed with words from earlier days!</div>')
+    names = " · ".join(esc(w["word"]) for w in ws)
+    st.markdown(f'<div class="sb-small" style="margin:4px 0 10px">Today: <b>{names}</b></div>', unsafe_allow_html=True)
+    cols = st.columns(2)
+    for k, w in enumerate(ws):
+        with cols[k % 2]:
+            style.card(f'<div class="sb-small">{k + 1} of {n}</div>' + word_card(w, big=False))
+
+    st.write("")
+    if st.button("I've studied them all. Quiz me! 🎯", use_container_width=True, key="vb_study_go"):
+        vs["i"] += 1
+        vs["ans"] = None
+        st.rerun()
+    st.caption("No rush. The quiz only starts when you press the button.")
 
 
 def _ask(vs, it, w, q, prog):
@@ -462,6 +490,16 @@ def render_parent(kid):
         st.markdown(f"**Word bank:** {len(wm)} words · "
                     f"{sum(1 for w in wm.values() if w.get('fix_note'))} definitions corrected from the teacher's list")
         _bank_loader(first=False)
+        st.markdown("**🧹 Start her words again**")
+        st.caption("Clears her word progress, answers, word XP, word notebook cards and word badges. "
+                   "The word list and everything else stay.")
+        ok = st.checkbox("Yes, clear her Word Power progress", key="vb_reset_ok")
+        if st.button("Reset Word Power", disabled=not ok, key="vb_reset_go"):
+            skipped = vb.reset_progress(kid["id"])
+            st.session_state.pop("vs", None)
+            st.session_state.pop("vt", None)
+            st.success("Done. She starts fresh with today's words." +
+                       (" Not cleared: " + "; ".join(skipped) if skipped else ""))
 
 
 def _bank_loader(first: bool):
