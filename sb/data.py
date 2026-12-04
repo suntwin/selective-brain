@@ -65,7 +65,13 @@ def notebook(uid=None):
 
 
 def xp_events(uid=None):
-    return store().select("xp_events", eq={"user_id": uid or child()["id"]}, order="created_at")
+    """Every XP row for this learner, oldest first.
+
+    Supabase returns at most 1,000 rows per request. Word Power writes one event per
+    answer, so a plain select() stops after the oldest 1,000 and the total on Home,
+    My Stars and the Reward Shop never moves again. select_all reads the rest in pages.
+    """
+    return store().select_all("xp_events", eq={"user_id": uid or child()["id"]}, order="created_at")
 
 
 def xp_total(uid=None):
